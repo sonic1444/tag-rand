@@ -46,6 +46,7 @@
 </div>
 
 <script>
+  window.onerror = function(msg, url, line) { document.getElementById('status').textContent = 'ERROR line ' + line + ': ' + msg; };
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 const statusEl = document.getElementById('status');
