@@ -265,98 +265,111 @@ function applyPhysics(p) {
 }
 
 function update(dt) {
-if (gameOver) return;
-timer -= dt;
-for (const p of players) stepPlayer(p, dt);
-for (const a of players) {
-for (const b of players) {
-if (a === b || !overlap(a, b)) continue;
-if (mode === 'regular' && a.it && !b.it && a.tagCd <= 0 && b.tagCd <= 0) {
-a.it = false; b.it = true; a.tagCd = 1.2; b.tagCd = 1.2;
-burst(b.x + 12, b.y + 17, '#ff2a6d');
-} else if (mode === 'zombie' && a.it && !b.it && b.tagCd <= 0) {
-b.it = true; b.tagCd = 1.0;
-burst(b.x + 12, b.y + 17, '#39ff14');
-} else if (mode === 'ice') {
-if (a.it && !b.it && !b.frozen && b.tagCd <= 0) {
-b.frozen = true; b.tagCd = 1.0;
-burst(b.x + 12, b.y + 17, '#70e1ff');
-} else if (!a.it && !a.frozen && b.frozen && b.tagCd <= 0) {
-b.frozen = false; b.tagCd = 1.0;
-burst(b.x + 12, b.y + 17, '#ffd700');
+  if (gameOver) return;
+  timer -= dt;
+  for (const p of players) stepPlayer(p, dt);
+
+  for (const a of players) {
+    for (const b of players) {
+      if (a === b || !overlap(a, b)) continue;
+      if (mode === 'regular' && a.it && !b.it && a.tagCd <= 0 && b.tagCd <= 0) {
+        a.it = false; b.it = true; a.tagCd = 1.2; b.tagCd = 1.2;
+        burst(b.x + 12, b.y + 17, '#ff2a6d');
+      } else if (mode === 'zombie' && a.it && !b.it && b.tagCd <= 0) {
+        b.it = true; b.tagCd = 1.0;
+        burst(b.x + 12, b.y + 17, '#39ff14');
+      } else if (mode === 'ice') {
+        if (a.it && !b.it && !b.frozen && b.tagCd <= 0) {
+          b.frozen = true; b.tagCd = 1.0;
+          burst(b.x + 12, b.y + 17, '#70e1ff');
+        } else if (!a.it && !a.frozen && b.frozen && b.tagCd <= 0) {
+          b.frozen = false; b.tagCd = 1.0;
+          burst(b.x + 12, b.y + 17, '#ffd700');
+        }
+      }
+    }
+  }
+
+  const you = players.at(0);
+  const activeRunners = players.filter(p => !p.it && !p.frozen).length;
+  timerEl.textContent = 'TIME: ' + Math.max(0, timer).toFixed(1) + 's';
+
+  if (mode === 'regular') {
+    statusEl.textContent = you.it ? 'REGULAR TAG: YOU ARE IT! Tag someone!' : 'REGULAR TAG: RUN! Avoid who is IT!';
+    if (timer <= 0) {
+      gameOver = true;
+      statusEl.textContent = you.it ? 'TIME UP! YOU LOST (You were IT)!' : 'TIME UP! YOU WIN!';
+    }
+  } else if (mode === 'zombie') {
+    statusEl.textContent = you.it ? 'ZOMBIE TAG: Infect Survivors (' + activeRunners + ' left)' : 'ZOMBIE TAG: Survive! (' + activeRunners + ' left)';
+    if (activeRunners === 0) { gameOver = true; statusEl.textContent = 'ZOMBIES WIN! Everyone Infected!'; }
+    else if (timer <= 0) { gameOver = true; statusEl.textContent = you.it ? 'TIME UP! Survivors Escaped!' : 'YOU SURVIVED! Humans Win!'; }
+  } else {
+    statusEl.textContent = you.it ? 'ICE TAG: Freeze everyone (' + activeRunners + ' unfrozen)' : (you.frozen ? 'YOU ARE FROZEN! Wait for a teammate!' : 'ICE TAG: Run & Thaw Teammates (' + activeRunners + ' free)');
+    if (activeRunners === 0) { gameOver = true; statusEl.textContent = 'FREEZER WINS! Everyone Frozen!'; }
+    else if (timer <= 0) { gameOver = true; statusEl.textContent = you.it ? 'TIME UP! Runners Survived!' : 'RUNNERS WIN!'; }
+  }
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const pt = particles.at(i);
+    pt.x += pt.vx; pt.y += pt.vy; pt.life--;
+    if (pt.life <= 0) particles.splice(i, 1);
+  }
 }
-}
-}
-}
-const you = players.at(0);
-const activeRunners = players.filter(p => !p.it && !p.frozen).length;
-timerEl.textContent = 'TIME: ' + Math.max(0, timer).toFixed(1) + 's';
-if (mode === 'regular') {
-statusEl.textContent = you.it ? 'REGULAR TAG: YOU ARE IT! Tag someone!' : 'REGULAR TAG: RUN! Avoid who is IT!';
-if (timer <= 0) {
-gameOver = true;
-statusEl.textContent = you.it ? 'TIME UP! YOU LOST (You were IT)!' : 'TIME UP! YOU WIN!';
-}
-} else if (mode === 'zombie') {
-statusEl.textContent = you.it ? 'ZOMBIE TAG: Infect Survivors (' + activeRunners + ' left)' : 'ZOMBIE TAG: Survive! (' + activeRunners + ' left)';
-if (activeRunners === 0) { gameOver = true; statusEl.textContent = 'ZOMBIES WIN! Everyone Infected!'; }
-else if (timer <= 0) { gameOver = true; statusEl.textContent = you.it ? 'TIME UP! Survivors Escaped!' : 'YOU SURVIVED! Humans Win!'; }
-} else {
-statusEl.textContent = you.it ? 'ICE TAG: Freeze everyone (' + activeRunners + ' unfrozen)' : (you.frozen ? 'YOU ARE FROZEN! Wait for a teammate!' : 'ICE TAG: Run & Thaw Teammates (' + activeRunners + ' free)');
-if (activeRunners === 0) { gameOver = true; statusEl.textContent = 'FREEZER WINS! Everyone Frozen!'; }
-else if (timer <= 0) { gameOver = true; statusEl.textContent = you.it ? 'TIME UP! Runners Survived!' : 'RUNNERS WIN!'; }
-}
-for (let i = particles.length - 1; i >= 0; i--) {
-const pt = particles.at(i);
-pt.x += pt.vx; pt.y += pt.vy; pt.life--;
-if (pt.life <= 0) particles.splice(i, 1);
-}
-}
+
 function draw() {
-ctx.clearRect(0, 0, canvas.width, canvas.height);
-for (const pl of maps.at(mapIdx)) {
-ctx.fillStyle = pl.t === 'bounce' ? '#00ff88' : '#2c3650';
-ctx.fillRect(pl.x, pl.y, pl.w, pl.h);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  for (const pl of maps.at(mapIdx)) {
+    ctx.fillStyle = pl.t === 'bounce' ? '#00ff88' : '#2c3650';
+    ctx.fillRect(pl.x, pl.y, pl.w, pl.h);
+  }
+  for (const p of players) {
+    let col = p.id === 0 ? '#00e5ff' : '#a29bfe';
+    if (p.it) col = mode === 'zombie' ? '#39ff14' : (mode === 'ice' ? '#38bdf8' : '#ff2a6d');
+    if (p.frozen) col = '#bae6fd';
+
+    ctx.save();
+    ctx.translate(p.x + p.w / 2, p.y + p.h);
+    ctx.scale(p.sx, p.sy);
+    const leg = (p.ground && !p.frozen) ? Math.sin(p.anim) * 6 : 0;
+    ctx.fillStyle = '#dfe6e9';
+    if (!p.slide) { ctx.fillRect(-7 + leg, -9, 5, 9); ctx.fillRect(2 - leg, -9, 5, 9); }
+    ctx.fillStyle = col;
+    ctx.fillRect(-p.w / 2, -p.h, p.w, p.slide ? 16 : 25);
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(p.facing === 1 ? 2 : -10, -p.h + 5, 8, 4);
+    if (p.frozen) {
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-p.w / 2 - 2, -p.h - 2, p.w + 4, p.h + 2);
+    }
+    ctx.restore();
+
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+    const tagLabel = p.frozen ? ' [FROZEN]' : (p.it ? (mode === 'zombie' ? ' [ZOMBIE]' : ' [IT]') : '');
+    ctx.fillText(p.name + tagLabel, p.x + p.w / 2, p.y - 7);
+  }
+  for (const pt of particles) { ctx.fillStyle = pt.col; ctx.fillRect(pt.x, pt.y, 4, 4); }
+  if (gameOver) {
+    ctx.fillStyle = 'rgba(11,14,20,0.8)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 34px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('ROUND OVER', canvas.width / 2, canvas.height / 2 - 10);
+    ctx.font = '18px sans-serif'; ctx.fillStyle = '#00e5ff';
+    ctx.fillText('Click "Restart" at the top right to play again!', canvas.width / 2, canvas.height / 2 + 25);
+  }
 }
-for (const p of players) {
-let col = p.id === 0 ? '#00e5ff' : '#a29bfe';
-if (p.it) col = mode === 'zombie' ? '#39ff14' : (mode === 'ice' ? '#38bdf8' : '#ff2a6d');
-if (p.frozen) col = '#bae6fd';
-ctx.save();
-ctx.translate(p.x + p.w / 2, p.y + p.h);
-ctx.scale(p.sx, p.sy);
-const leg = (p.ground && !p.frozen) ? Math.sin(p.anim) * 6 : 0;
-ctx.fillStyle = '#dfe6e9';
-if (!p.slide) { ctx.fillRect(-7 + leg, -9, 5, 9); ctx.fillRect(2 - leg, -9, 5, 9); }
-ctx.fillStyle = col;
-ctx.fillRect(-p.w / 2, -p.h, p.w, p.slide ? 16 : 25);
-ctx.fillStyle = '#fff';
-ctx.fillRect(p.facing === 1 ? 2 : -10, -p.h + 5, 8, 4);
-if (p.frozen) {
-ctx.strokeStyle = '#ffffff';
-ctx.lineWidth = 2;
-ctx.strokeRect(-p.w / 2 - 2, -p.h - 2, p.w + 4, p.h + 2);
-}
-ctx.restore();
-ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
-const tagLabel = p.frozen ? ' [FROZEN]' : (p.it ? (mode === 'zombie' ? ' [ZOMBIE]' : ' [IT]') : '');
-ctx.fillText(p.name + tagLabel, p.x + p.w / 2, p.y - 7);
-}
-for (const pt of particles) { ctx.fillStyle = pt.col; ctx.fillRect(pt.x, pt.y, 4, 4); }
-if (gameOver) {
-ctx.fillStyle = 'rgba(11,14,20,0.8)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-ctx.fillStyle = '#fff'; ctx.font = 'bold 34px sans-serif'; ctx.textAlign = 'center';
-ctx.fillText('ROUND OVER', canvas.width / 2, canvas.height / 2 - 10);
-ctx.font = '18px sans-serif'; ctx.fillStyle = '#00e5ff';
-ctx.fillText('Click "Restart" at the top right to play again!', canvas.width / 2, canvas.height / 2 + 25);
-}
-}
+
 function loop(now) {
-const dt = Math.min(0.05, (now - lastTime) / 1000);
-lastTime = now;
-update(dt);
-draw();
-requestAnimationFrame(loop);
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  update(dt);
+  draw();
+  requestAnimationFrame(loop);
 }
+
 resetGame();
 requestAnimationFrame(loop);
+</script>
+</body>
+</html>
+
